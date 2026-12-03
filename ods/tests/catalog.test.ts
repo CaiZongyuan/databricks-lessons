@@ -1,0 +1,9 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {evaluateAccess, canonicalSchema, decideFile, assertSourceSchema} from '../src/catalog.ts';
+const asset={name:'lake.bronze.yellow_trips',kind:'managed_table' as const,owner:'owner'};
+const grants=[{principal:'reader',resource:'lake',privilege:'USE_CATALOG'},{principal:'reader',resource:'lake.bronze',privilege:'USE_SCHEMA'},{principal:'reader',resource:asset.name,privilege:'SELECT'}];
+test('policy requires namespace and object privileges',()=>{assert.equal(evaluateAccess('reader',asset,'SELECT',grants).allowed,true);assert.equal(evaluateAccess('reader',asset,'MODIFY',grants).allowed,false);assert.equal(evaluateAccess('reader',asset,'SELECT',grants.slice(1)).allowed,false);assert.equal(evaluateAccess('stranger',asset,'SELECT',grants).allowed,false);});
+test('schema fingerprint stable for reordered columns and detects drift',()=>{assert.equal(canonicalSchema([['a','INTEGER'],['b','VARCHAR']]),canonicalSchema([['b','VARCHAR'],['a','INTEGER']]));assert.notEqual(canonicalSchema([['a','INTEGER']]),canonicalSchema([['a','BIGINT']]));assert.throws(()=>canonicalSchema([['_ODS_source','VARCHAR']]));assert.throws(()=>canonicalSchema([['a','INTEGER'],['A','INTEGER']]));});
+test('required source fields enforced',()=>{assert.throws(()=>assertSourceSchema('nyc-yellow',[['amount','DOUBLE']]));assert.doesNotThrow(()=>assertSourceSchema('nyc-zones',[['LocationID','VARCHAR'],['Borough','VARCHAR'],['Zone','VARCHAR']]));});
+test('checkpoint decision handles replay, changed files and duplicate content',()=>{const prior=[{key:'jan',sha256:'abc'}];assert.equal(decideFile('jan','abc',prior),'skip');assert.equal(decideFile('jan','def',prior),'conflict');assert.equal(decideFile('feb','abc',prior),'duplicate-content');assert.equal(decideFile('feb','def',prior),'load');});

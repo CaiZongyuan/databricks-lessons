@@ -31,7 +31,7 @@ This repo is my personal learning log for that journey:
 | Date | Lesson | Status | Notes |
 | --- | --- | --- | --- |
 | 2026-12-03 | 01 · Lakehouse Foundations | ✅ Done | [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) · [ODS v0.1](src/ods/) · [benchmarks](benchmark-results.json) · [notes](docs/lesson-01.md) |
-| — | 02 · Catalog & Ingestion | 🔜 Planned | — |
+| 2026-12-03 | 02 · Catalog & Ingestion | ✅ Done | [ODS v0.2](ods/) · [notes](docs/lesson-02.md) |
 | — | 03 · Data Engineering & Pipelines | 🔜 Planned | — |
 | — | 04 · Interactive Analytics | 🔜 Planned | — |
 | — | 05 · Machine Learning & Multimodal AI | 🔜 Planned | — |
@@ -81,11 +81,11 @@ Each lesson pairs a Databricks capability with the open-source pieces used to re
 databricks-lessons/
 ├── notebook/
 │   └── lesson1.ipynb        # Lesson 01 · Lakehouse foundations (Chinese annotated)
-├── ods/                     # ⭐ Open Data Studio v0.1 — course's TypeScript original (pnpm)
-│   ├── src/                 #   lake.ts / server.ts / cli.ts / protocol.ts / workspace.ts
-│   ├── tests/               #   unit (6) · integration · NYC raw-vs-lake equivalence
+├── ods/                     # ⭐ Open Data Studio v0.2 — course's TypeScript original (pnpm)
+│   ├── src/                 #   lake / catalog (resource model) / connectors (SDK+registry) / ingestion (transactional ledger)
+│   ├── tests/               #   unit 12 · integration · NYC incremental (3 real months)
 │   ├── web/index.html       #   local workbench UI
-│   ├── scripts/benchmark.ts #   CSV / Parquet / DuckLake benchmark
+│   ├── scripts/             #   benchmark (CSV/Parquet/DuckLake) · benchmark-ingestion (incremental benefit)
 │   └── AGENTS.md            #   operating rules for coding agents
 ├── src/ods/                 # Python port of ODS v0.1 (Lesson 01 deliverable)
 │   ├── engine.py            #   DuckDB + DuckLake engine adapter
@@ -138,30 +138,35 @@ uv run ods bench                                    # CSV / Parquet / DuckLake b
 - Some networks can't reach the TLC CDN directly — configure a proxy or download the file manually from the [official data page](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) into `.data/`.
 - Running the notebook end-to-end takes roughly a minute on a laptop.
 
-### 🏢 Open Data Studio v0.1（TypeScript · pnpm）
+### 🏢 Open Data Studio v0.2（TypeScript · pnpm）
 
-`ods/` is the course's Lesson-1 TypeScript original (Apache-2.0; adapted for pnpm: pinned `@duckdb/node-api@2.0.1-r.1` + `packageManager` field). Requires Node ≥ 22.16 and [pnpm](https://pnpm.io/):
+`ods/` is the course's Lesson-2 delivery on top of v0.1 (Apache-2.0; adapted for pnpm: pinned `@duckdb/node-api@2.0.1-r.1` + `packageManager` + committed lockfile). Requires Node ≥ 22.16 and [pnpm](https://pnpm.io/):
 
 ```bash
 cd ods
 pnpm install
-pnpm test                      # 6 unit tests: SQL escaping, preview cap, snapshot-ID precision, serial queue, idempotent init
+pnpm test                      # 12 unit tests: catalog model · connector SDK · ingestion ledger · v0.1 protocol
 pnpm start                     # workbench + API on http://127.0.0.1:4310
 ```
 
 In another terminal (server must be running; note pnpm needs no `--` before args):
 
 ```bash
-pnpm run cli init              # workspace at ods/workspaces/nyc-taxi
-pnpm run cli download          # fetch dataset (or copy it into workspaces/nyc-taxi/data/raw/)
-pnpm run cli import            # load lake.main.trips (2,964,624 rows)
-pnpm run cli query "SELECT COUNT(*) FROM lake.main.trips"
-pnpm run cli snapshots         # also: history / demo
+pnpm run cli init                          # workspace at ods/workspaces/nyc-taxi
+pnpm run cli fetch-months 2024-02 2024-03  # download more months (nyc-yellow source)
+pnpm run cli fetch-zones                   # taxi zone lookup (CSV, kept as strings)
+
+pnpm run cli sync nyc-yellow               # transactional ingest -> lake.bronze.yellow_trips
+pnpm run cli sync nyc-yellow               # re-run: all files skipped (ledger idempotence)
+pnpm run cli catalog                       # source registry + assets (5 kinds, 3-level namespace)
+pnpm run cli checkpoint                    # ingestion ledger (per-file sha256/rows/loadedAt)
+pnpm run cli policy-demo                   # educational privilege evaluator (USE_CATALOG→USE_SCHEMA→SELECT)
+pnpm run cli query "SELECT _ods_file_key, count(*) FROM lake.bronze.yellow_trips GROUP BY 1"
 ```
 
-Other checks: `pnpm run test:integration` (DB round-trip) and `pnpm run test:nyc` (raw-file vs lake equivalence, verified 2,964,624 rows) — stop the server first, the DuckLake catalog is single-owner. Set `ODS_WORKSPACE` for non-default workspace paths; `pnpm run bench` produces `benchmark-results.json` in `ods/`.
+Other checks: `pnpm run test:integration` (ingestion rollback, restart, schema conflict) · `pnpm run test:nyc` (v0.1 raw-vs-lake equivalence + 3-month incremental counts & aggregate equivalence, verified 9,554,778 rows) · `pnpm run bench:ingest` (initial vs incremental vs replay) — all with the server stopped.
 
-> Local trusted use only — the SQL guard is interaction-level protection, not a security boundary.
+> The DuckLake catalog is single-owner: stop the server before tests or benchmarks. The ingestion SQL guard is interaction-level protection, not a security boundary; the privilege evaluator is educational and not enforced. Local trusted use only.
 
 ## 📚 References
 

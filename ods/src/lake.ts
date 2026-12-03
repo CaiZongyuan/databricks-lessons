@@ -4,6 +4,8 @@ import { exists } from './workspace.ts';
 import type { Workspace } from './workspace.ts';
 import { sqlLiteral as q, selectSql, snapshotId, SerialQueue } from './protocol.ts';
 import { performance } from 'node:perf_hooks';
+import * as ingestion from './ingestion.ts';
+import type { Session } from './ingestion.ts';
 
 export class Lakehouse {
   private queue = new SerialQueue();
@@ -27,7 +29,9 @@ export class Lakehouse {
       const path=w.lake.replaceAll('\\','/')+'/';
       await conn.run(`ATTACH ${q('ducklake:'+w.catalog.replaceAll('\\','/'))} AS lake (DATA_PATH ${q(path)})`);
       if (await exists(w.raw)) await conn.run(`CREATE TEMP VIEW raw_trips AS SELECT * FROM read_parquet(${q(w.raw)})`);
-      return new Lakehouse(w,conn,instance);
+      const lake=new Lakehouse(w,conn,instance);
+      await ingestion.bootstrap(lake.session());
+      return lake;
     } catch(e) { conn.disconnectSync(); instance.closeSync(); throw e; }
   }
   private async read(sql:string) {
@@ -35,6 +39,12 @@ export class Lakehouse {
     const r=await this.conn.runAndReadAll(sql);
     return {columns:r.columnNames(),rows:r.getRowsJson(),elapsedMs:performance.now()-t};
   }
+  private session():Session { return {run:sql=>this.conn.run(sql),rows:async sql=>(await this.read(sql)).rows}; }
+  catalog(){return this.queue.run(()=>ingestion.catalog(this.session(),this.workspace));}
+  sources(){return this.queue.run(()=>ingestion.sourceSummary(this.session(),this.workspace));}
+  checkpoint(){return this.queue.run(()=>ingestion.checkpoint(this.session()));}
+  asset(name:unknown){return this.queue.run(()=>ingestion.previewAsset(this.session(),this.workspace,name));}
+  sync(id:unknown, options:{failAfterInsert?:boolean}={}){return this.queue.run(()=>ingestion.sync(this.session(),this.workspace,id,options));}
   async query(sql:unknown,limit=500) {
     const bounded=selectSql(sql,limit);
     return this.queue.run(async()=>{const r=await this.read(bounded); return {...r,rows:r.rows.slice(0,limit),truncated:r.rows.length>limit};});
@@ -44,7 +54,7 @@ export class Lakehouse {
   }
   async importTaxi() {
     return this.queue.run(async()=>{
-      if (!(await exists(this.workspace.raw))) throw new Error('Download the official NYC file first (pnpm run cli download <workspace>), then restart server if needed');
+      if (!(await exists(this.workspace.raw))) throw new Error('Download the official NYC file first (npm run cli -- download <workspace>), then restart server if needed');
       await this.conn.run(`CREATE TEMP VIEW IF NOT EXISTS raw_trips AS SELECT * FROM read_parquet(${q(this.workspace.raw)})`);
       const existing=await this.read("SELECT count(*) FROM information_schema.tables WHERE table_catalog='lake' AND table_schema='main' AND table_name='trips'");
       const already=Number(existing.rows[0][0])>0;

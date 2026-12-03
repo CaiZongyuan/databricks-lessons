@@ -31,7 +31,7 @@
 | 日期 | 课程 | 状态 | 笔记 |
 | --- | --- | --- | --- |
 | 2026-12-03 | 01 · Lakehouse 基础架构 | ✅ 完成 | [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) · [ODS v0.1](src/ods/) · [基准测试](benchmark-results.json) · [学习笔记](docs/lesson-01.md) |
-| — | 02 · 统一数据目录与数据接入 | 🔜 计划中 | — |
+| 2026-12-03 | 02 · 统一数据目录与数据接入 | ✅ 完成 | [ODS v0.2](ods/) · [学习笔记](docs/lesson-02.md) |
 | — | 03 · 数据工程与流水线 | 🔜 计划中 | — |
 | — | 04 · 数据分析与交互式工作台 | 🔜 计划中 | — |
 | — | 05 · 机器学习与多模态 AI | 🔜 计划中 | — |
@@ -81,11 +81,11 @@ Notebook：[`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) —— 从原始 P
 databricks-lessons/
 ├── notebook/
 │   └── lesson1.ipynb        # 第一课 · Lakehouse 基础架构（中文注释）
-├── ods/                     # ⭐ Open Data Studio v0.1 —— 课程原版 TypeScript 工程（pnpm 管理）
-│   ├── src/                 #   lake.ts / server.ts / cli.ts / protocol.ts / workspace.ts
-│   ├── tests/               #   unit（6 项）· integration · NYC 原始文件与湖一致性
+├── ods/                     # ⭐ Open Data Studio v0.2 —— 课程原版 TypeScript 工程（pnpm 管理）
+│   ├── src/                 #   lake / catalog（资源模型）/ connectors（SDK+注册表）/ ingestion（事务化账本）
+│   ├── tests/               #   unit 12 · integration · NYC 三个月真实增量
 │   ├── web/index.html       #   本地工作台 UI
-│   ├── scripts/benchmark.ts #   CSV / Parquet / DuckLake 基准测试
+│   ├── scripts/             #   benchmark（三源对比）· benchmark-ingestion（增量收益）
 │   └── AGENTS.md            #   给 Coding Agent 的操作守则
 ├── src/ods/                 # ODS v0.1 的 Python 移植（第一课交付）
 │   ├── engine.py            #   DuckDB + DuckLake 引擎适配层
@@ -138,30 +138,35 @@ uv run ods bench                                    # CSV / Parquet / DuckLake �
 - 部分网络无法直连 TLC 的 CDN：可配置代理，或从[官方数据页](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)手动下载后放入 `.data/`。
 - 完整跑完整个 Notebook 在普通笔记本上大约一分钟。
 
-### 🏢 Open Data Studio v0.1（TypeScript · pnpm）
+### 🏢 Open Data Studio v0.2（TypeScript · pnpm）
 
-`ods/` 是课程第一课的 TypeScript 原版工程（Apache-2.0；为 pnpm 做了适配：锁定 `@duckdb/node-api@2.0.1-r.1` + 添加 `packageManager` 字段）。需要 Node ≥ 22.16 和 [pnpm](https://pnpm.io/)：
+`ods/` 是课程第二课的交付物（在 v0.1 上增量开发；Apache-2.0；为 pnpm 做了适配：锁定 `@duckdb/node-api@2.0.1-r.1` + 添加 `packageManager` 字段并提交 lockfile）。需要 Node ≥ 22.16 和 [pnpm](https://pnpm.io/)：
 
 ```bash
 cd ods
 pnpm install
-pnpm test                      # 6 项单元测试：SQL 转义、预览上限、快照 ID 精度、串行队列、幂等初始化
+pnpm test                      # 12 项单元测试：目录模型 · Connector SDK · 接入账本 · v0.1 协议
 pnpm start                     # 工作台 + API：http://127.0.0.1:4310
 ```
 
 另开一个终端（服务需在运行；注意 pnpm 传参不需要 `--`）：
 
 ```bash
-pnpm run cli init              # 工作空间在 ods/workspaces/nyc-taxi
-pnpm run cli download          # 下载数据集（或直接把已有 parquet 拷进 workspaces/nyc-taxi/data/raw/）
-pnpm run cli import            # 导入 lake.main.trips（2,964,624 行）
-pnpm run cli query "SELECT COUNT(*) FROM lake.main.trips"
-pnpm run cli snapshots         # 还有：history / demo
+pnpm run cli init                          # 工作空间在 ods/workspaces/nyc-taxi
+pnpm run cli fetch-months 2024-02 2024-03  # 下载更多月份（nyc-yellow 源）
+pnpm run cli fetch-zones                   # 出租车区域对照表（CSV，保留字符串）
+
+pnpm run cli sync nyc-yellow               # 事务化接入 -> lake.bronze.yellow_trips
+pnpm run cli sync nyc-yellow               # 重复执行：全部 skipped（账本幂等）
+pnpm run cli catalog                       # 源注册表 + 资产清单（5 类资产、三层命名空间）
+pnpm run cli checkpoint                    # 接入账本（逐文件 sha256/行数/时间）
+pnpm run cli policy-demo                   # 教学用权限评估（USE_CATALOG→USE_SCHEMA→SELECT）
+pnpm run cli query "SELECT _ods_file_key, count(*) FROM lake.bronze.yellow_trips GROUP BY 1"
 ```
 
-其它验证：`pnpm run test:integration`（数据库往返）、`pnpm run test:nyc`（原始文件 vs 湖结果一致性，已实测 2,964,624 行）——先停服务再跑，DuckLake 目录是单所有者进程。非默认工作空间用 `ODS_WORKSPACE`；`pnpm run bench` 会在 `ods/` 下生成 `benchmark-results.json`。
+其它验证：`pnpm run test:integration`（接入回滚、重启恢复、schema 冲突）· `pnpm run test:nyc`（v0.1 文件/湖一致性 + 三个月真实增量计数与聚合等价，已实测 9,554,778 行）· `pnpm run bench:ingest`（首载 vs 增量 vs replay）——跑之前先停服务。
 
-> 仅限本地可信环境使用：SQL 防护只是交互层保护，不构成安全边界。
+> DuckLake 目录是单所有者进程：跑测试或 benchmark 前先停掉 server。SQL 防护只是交互层保护；权限评估器仅用于教学、不在执行路径上强制。仅限本地可信环境使用。
 
 ## 📚 参考资料
 

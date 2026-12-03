@@ -5,3 +5,4 @@ workspaces/
 *.parquet
 *.tmp
 benchmark-results.json
+benchmark-ingestion-results.json

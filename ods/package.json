@@ -1,6 +1,6 @@
 {
-  "name": "open-data-studio-v01",
-  "version": "0.1.0",
+  "name": "open-data-studio",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,10 +9,11 @@
   "scripts": {
     "start": "node --experimental-strip-types src/server.ts",
     "cli": "node --experimental-strip-types src/cli.ts",
-    "test": "node --experimental-strip-types --test tests/unit.test.ts",
-    "test:integration": "node --experimental-strip-types --test tests/integration.test.ts",
-    "test:nyc": "node --experimental-strip-types --test tests/nyc.test.ts",
-    "bench": "node --experimental-strip-types scripts/benchmark.ts"
+    "test": "node --experimental-strip-types --test tests/unit.test.ts tests/catalog.test.ts tests/connector.test.ts",
+    "test:integration": "node --experimental-strip-types --test tests/integration.test.ts tests/ingestion.test.ts",
+    "test:nyc": "node --experimental-strip-types --test tests/nyc.test.ts tests/nyc-v02.test.ts",
+    "bench": "node --experimental-strip-types scripts/benchmark.ts",
+    "bench:ingest": "node --experimental-strip-types scripts/benchmark-ingestion.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.1-r.1",
