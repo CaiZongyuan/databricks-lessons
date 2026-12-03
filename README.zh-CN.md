@@ -53,7 +53,7 @@ Notebook：[`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) —— 从原始 P
 | **事务** | 完整 ACID：`BEGIN` → `UPDATE` → `ROLLBACK` 数据复原 | 改成 `999` 后回滚，数据原样 |
 | **Schema 演进** | `ALTER TABLE ... ADD COLUMN` 不影响历史 | 新增 `status VARCHAR` 列，快照完好 |
 
-除了 Notebook，第一课还交付了 **[Open Data Studio v0.1](src/ods/)**——从零实现的本地 Lakehouse 工作空间（课程 TypeScript 版的 Python 移植）：
+除了 Notebook，第一课还交付了 **[Open Data Studio v0.1](src/ods/)**——从零实现的本地 Lakehouse 工作空间（课程 TypeScript 版的 Python 移植，已发布 [GitHub Release](https://github.com/CaiZongyuan/databricks-lessons/releases/tag/v0.1)）：
 
 - 🧩 **引擎适配层**（`src/ods/engine.py`）——DuckDB + DuckLake 的全部细节隔离在一个类里；
 - 🔌 **统一服务接口**（`src/ods/service.py`、`src/ods/api.py`）——CLI、HTTP API（`/api/status·import·query·snapshots·history·demo`）与未来的 MCP/Agent 工具共用同一服务层，带只读 SQL 防护；

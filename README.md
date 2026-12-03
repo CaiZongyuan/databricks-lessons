@@ -53,7 +53,7 @@ Notebook: [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) — from raw Parque
 | **Transactions** | Full ACID: `BEGIN` → `UPDATE` → `ROLLBACK` restores data | Update to `999` fully rolled back |
 | **Schema evolution** | `ALTER TABLE ... ADD COLUMN` without breaking history | `status VARCHAR` added, snapshots unaffected |
 
-Beyond the notebook, Lesson 1 also ships **[Open Data Studio v0.1](src/ods/)** — a local lakehouse workspace rebuilt from scratch (Python port of the course's TypeScript version):
+Beyond the notebook, Lesson 1 also ships **[Open Data Studio v0.1](src/ods/)** — a local lakehouse workspace rebuilt from scratch (Python port of the course's TypeScript version), packaged as a [GitHub release](https://github.com/CaiZongyuan/databricks-lessons/releases/tag/v0.1):
 
 - 🧩 **Engine adapter** (`src/ods/engine.py`) — all DuckDB + DuckLake details isolated behind one class;
 - 🔌 **Unified service API** (`src/ods/service.py`, `src/ods/api.py`) — CLI, HTTP API (`/api/status·import·query·snapshots·history·demo`) and future MCP/Agent tools share one service layer, with read-only SQL guarding;
