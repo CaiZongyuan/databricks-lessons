@@ -30,7 +30,7 @@
 
 | 日期 | 课程 | 状态 | 笔记 |
 | --- | --- | --- | --- |
-| 2026-12-03 | 01 · Lakehouse 基础架构 | ✅ 完成 | [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) |
+| 2026-12-03 | 01 · Lakehouse 基础架构 | ✅ 完成 | [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) · [ODS v0.1](src/ods/) · [基准测试](benchmark-results.json) · [学习笔记](docs/lesson-01.md) |
 | — | 02 · 统一数据目录与数据接入 | 🔜 计划中 | — |
 | — | 03 · 数据工程与流水线 | 🔜 计划中 | — |
 | — | 04 · 数据分析与交互式工作台 | 🔜 计划中 | — |
@@ -53,6 +53,13 @@ Notebook：[`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) —— 从原始 P
 | **事务** | 完整 ACID：`BEGIN` → `UPDATE` → `ROLLBACK` 数据复原 | 改成 `999` 后回滚，数据原样 |
 | **Schema 演进** | `ALTER TABLE ... ADD COLUMN` 不影响历史 | 新增 `status VARCHAR` 列，快照完好 |
 
+除了 Notebook，第一课还交付了 **[Open Data Studio v0.1](src/ods/)**——从零实现的本地 Lakehouse 工作空间（课程 TypeScript 版的 Python 移植）：
+
+- 🧩 **引擎适配层**（`src/ods/engine.py`）——DuckDB + DuckLake 的全部细节隔离在一个类里；
+- 🔌 **统一服务接口**（`src/ods/service.py`、`src/ods/api.py`）——CLI、HTTP API（`/api/status·import·query·snapshots·history·demo`）与未来的 MCP/Agent 工具共用同一服务层，带只读 SQL 防护；
+- ✅ **23 项测试**对照课程的 10 项正确性验收清单——包括课程环境没跑成的四项（持久化、时间旅行、回滚、导入一致性），本机全部实测通过；
+- 📊 **基准测试**（`ods bench`）：真实数据上的 CSV vs Parquet vs DuckLake 对比，先验证一致性再计时——选择性过滤 **DuckLake 18.5 ms、裸 Parquet 36.9 ms、CSV 267.6 ms**；完整报告见 [`docs/lesson-01.md`](docs/lesson-01.md) 与 [`benchmark-results.json`](benchmark-results.json)。
+
 ## 🗺️ 课程路线图
 
 每节课都是"一个 Databricks 能力 ↔ 一组开源实现"的对照：
@@ -74,11 +81,17 @@ Notebook：[`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) —— 从原始 P
 databricks-lessons/
 ├── notebook/
 │   └── lesson1.ipynb        # 第一课 · Lakehouse 基础架构（中文注释）
+├── src/ods/                 # Open Data Studio v0.1 —— 本地 Lakehouse 工作空间
+│   ├── engine.py            #   DuckDB + DuckLake 引擎适配层
+│   ├── service.py           #   统一应用服务（只读防护、串行队列）
+│   ├── api.py               #   FastAPI HTTP 接口
+│   ├── cli.py               #   `uv run ods ...`
+│   └── bench.py             #   CSV / Parquet / DuckLake 基准测试
+├── tests/                   # 正确性测试（课程验收清单，pytest）
+├── docs/lesson-01.md        # 第一课学习笔记（中文）
+├── benchmark-results.json   # 真实基准测试结果
 ├── .data/                   # 数据集与本地湖文件（已 gitignore，运行时自动创建）
-│   ├── yellow_tripdata_2024-01.parquet
-│   └── lake/                # DuckLake 元数据 + 数据文件（运行时生成）
-├── pyproject.toml           # uv 管理的 Python 项目（duckdb、pyarrow）
-└── README.md
+└── pyproject.toml           # uv 管理的 Python 项目（duckdb、fastapi 等）
 ```
 
 后续课程增加时的规划：
@@ -86,8 +99,9 @@ databricks-lessons/
 ```
 ├── notebook/
 │   ├── lesson2.ipynb ... lesson6.ipynb
-├── docs/                    # 每课的阅读笔记
-└── src/ods/                 # Open Data Studio —— 跨课程增量构建的本地平台
+├── docs/
+│   └── lesson-02.md ... lesson-06.md
+└── src/ods/                 # 随课程演进：目录 → 流水线 → 分析 → 机器学习 → Agent
 ```
 
 ## 🚀 快速开始
@@ -101,6 +115,18 @@ uv sync
 ```
 
 然后用 VS Code 或 Jupyter 打开 `notebook/lesson1.ipynb`，选择 `databricks-lessons` 内核运行。
+
+也可以全程用命令行 / HTTP API：
+
+```bash
+uv run ods init                                     # 初始化工作空间（幂等）
+uv run ods download                                 # 下载数据集（约 50 MB）
+uv run ods import                                   # 导入 DuckLake
+uv run ods query "SELECT COUNT(*) FROM lake.main.trips"
+uv run ods serve                                    # HTTP API（127.0.0.1:4310）
+uv run pytest                                       # 正确性测试
+uv run ods bench                                    # CSV / Parquet / DuckLake 基准测试
+```
 
 - 第一个单元格会**自动下载**数据集（约 50 MB）到 `.data/`，已存在则自动跳过。
 - 部分网络无法直连 TLC 的 CDN：可配置代理，或从[官方数据页](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)手动下载后放入 `.data/`。

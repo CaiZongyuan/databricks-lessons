@@ -9,3 +9,6 @@ wheels/
 # Virtual environments
 .venv
 .data/
+
+# ODS 本地工作空间配置（由 `ods init` 生成）
+ods-workspace.json

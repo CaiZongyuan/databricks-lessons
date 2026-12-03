@@ -30,7 +30,7 @@ This repo is my personal learning log for that journey:
 
 | Date | Lesson | Status | Notes |
 | --- | --- | --- | --- |
-| 2026-12-03 | 01 · Lakehouse Foundations | ✅ Done | [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) |
+| 2026-12-03 | 01 · Lakehouse Foundations | ✅ Done | [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) · [ODS v0.1](src/ods/) · [benchmarks](benchmark-results.json) · [notes](docs/lesson-01.md) |
 | — | 02 · Catalog & Ingestion | 🔜 Planned | — |
 | — | 03 · Data Engineering & Pipelines | 🔜 Planned | — |
 | — | 04 · Interactive Analytics | 🔜 Planned | — |
@@ -53,6 +53,13 @@ Notebook: [`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) — from raw Parque
 | **Transactions** | Full ACID: `BEGIN` → `UPDATE` → `ROLLBACK` restores data | Update to `999` fully rolled back |
 | **Schema evolution** | `ALTER TABLE ... ADD COLUMN` without breaking history | `status VARCHAR` added, snapshots unaffected |
 
+Beyond the notebook, Lesson 1 also ships **[Open Data Studio v0.1](src/ods/)** — a local lakehouse workspace rebuilt from scratch (Python port of the course's TypeScript version):
+
+- 🧩 **Engine adapter** (`src/ods/engine.py`) — all DuckDB + DuckLake details isolated behind one class;
+- 🔌 **Unified service API** (`src/ods/service.py`, `src/ods/api.py`) — CLI, HTTP API (`/api/status·import·query·snapshots·history·demo`) and future MCP/Agent tools share one service layer, with read-only SQL guarding;
+- ✅ **23 tests** mirror the course's 10-item correctness checklist — including the four items the course environment couldn't run (persistence, time travel, rollback, import consistency), all verified here;
+- 📊 **Benchmark** (`ods bench`): CSV vs Parquet vs DuckLake on the real data, consistency-checked before timing — selective filtering runs **18.5 ms on DuckLake vs 36.9 ms raw Parquet vs 267.6 ms CSV**; full report in [`docs/lesson-01.md`](docs/lesson-01.md) and [`benchmark-results.json`](benchmark-results.json).
+
 ## 🗺️ The roadmap
 
 Each lesson pairs a Databricks capability with the open-source pieces used to rebuild it locally:
@@ -74,11 +81,17 @@ Each lesson pairs a Databricks capability with the open-source pieces used to re
 databricks-lessons/
 ├── notebook/
 │   └── lesson1.ipynb        # Lesson 01 · Lakehouse foundations (Chinese annotated)
+├── src/ods/                 # Open Data Studio v0.1 — local lakehouse workspace
+│   ├── engine.py            #   DuckDB + DuckLake engine adapter
+│   ├── service.py           #   unified application service (read-only guard, serial queue)
+│   ├── api.py               #   FastAPI HTTP interface
+│   ├── cli.py               #   `uv run ods ...`
+│   └── bench.py             #   CSV / Parquet / DuckLake benchmark
+├── tests/                   # correctness tests (course checklist, pytest)
+├── docs/lesson-01.md        # lesson 01 study notes (Chinese)
+├── benchmark-results.json   # real benchmark output
 ├── .data/                   # datasets & local lake files (gitignored, auto-created)
-│   ├── yellow_tripdata_2024-01.parquet
-│   └── lake/                # DuckLake metadata + data files (created at runtime)
-├── pyproject.toml           # uv-managed Python project (duckdb, pyarrow)
-└── README.md
+└── pyproject.toml           # uv-managed Python project (duckdb, fastapi, ...)
 ```
 
 Planned as lessons grow:
@@ -86,8 +99,9 @@ Planned as lessons grow:
 ```
 ├── notebook/
 │   ├── lesson2.ipynb ... lesson6.ipynb
-├── docs/                    # per-lesson reading notes
-└── src/ods/                 # Open Data Studio — incremental platform built across lessons
+├── docs/
+│   └── lesson-02.md ... lesson-06.md
+└── src/ods/                 # grows each lesson: catalog → pipelines → analytics → ML → agents
 ```
 
 ## 🚀 Quickstart
@@ -101,6 +115,18 @@ uv sync
 ```
 
 Then open `notebook/lesson1.ipynb` in VS Code or Jupyter and pick the `databricks-lessons` kernel.
+
+Or drive everything from the CLI / HTTP API:
+
+```bash
+uv run ods init                                     # init workspace (idempotent)
+uv run ods download                                 # fetch dataset (~50 MB)
+uv run ods import                                   # load into DuckLake
+uv run ods query "SELECT COUNT(*) FROM lake.main.trips"
+uv run ods serve                                    # HTTP API on 127.0.0.1:4310
+uv run pytest                                       # correctness tests
+uv run ods bench                                    # CSV / Parquet / DuckLake benchmark
+```
 
 - The first cell **auto-downloads** the dataset (~50 MB) into `.data/` and skips it on later runs.
 - Some networks can't reach the TLC CDN directly — configure a proxy or download the file manually from the [official data page](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) into `.data/`.

@@ -1,0 +1,94 @@
+{
+  "meta": {
+    "generated_at": "2026-12-03T10:25:47.885690+00:00",
+    "python": "3.13.14",
+    "duckdb": "2.0.1",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu_count": 20,
+    "threads": 4,
+    "memory_limit": "1GB",
+    "runs": 8,
+    "warmup": 2,
+    "source_file": {
+      "name": "yellow_tripdata_2024-01.parquet",
+      "size_bytes": 49961641,
+      "sha256": "c4d59da7bbc8abaeeeb1727947ee93d9891a71acb42854bd80db1571b2030510"
+    }
+  },
+  "files": {
+    "parquet_bytes": 49961641,
+    "csv_projection_bytes": 101136479,
+    "ducklake_data_files_bytes": 121486656,
+    "csv_generate_seconds": 0.487,
+    "ducklake_import_seconds": 0.853
+  },
+  "consistency": {
+    "workload_a": true,
+    "workload_b": true
+  },
+  "workloads": {
+    "workload_a": {
+      "csv": {
+        "runs": 8,
+        "median_ms": 235.5,
+        "p95_ms": 274.5,
+        "min_ms": 204.2,
+        "max_ms": 274.5
+      },
+      "parquet": {
+        "runs": 8,
+        "median_ms": 37.1,
+        "p95_ms": 44.4,
+        "min_ms": 33.1,
+        "max_ms": 44.4
+      },
+      "ducklake": {
+        "runs": 8,
+        "median_ms": 32.2,
+        "p95_ms": 39.9,
+        "min_ms": 29.8,
+        "max_ms": 39.9
+      }
+    },
+    "workload_b": {
+      "csv": {
+        "runs": 8,
+        "median_ms": 267.6,
+        "p95_ms": 347.6,
+        "min_ms": 242.7,
+        "max_ms": 347.6
+      },
+      "parquet": {
+        "runs": 8,
+        "median_ms": 36.9,
+        "p95_ms": 39.2,
+        "min_ms": 34.6,
+        "max_ms": 39.2
+      },
+      "ducklake": {
+        "runs": 8,
+        "median_ms": 18.5,
+        "p95_ms": 21.7,
+        "min_ms": 17.1,
+        "max_ms": 21.7
+      }
+    }
+  },
+  "summary": {
+    "import": {
+      "ducklake_import_seconds": 0.853,
+      "csv_generate_seconds": 0.487
+    },
+    "workload_a_median_ms": {
+      "csv": 235.5,
+      "parquet": 37.1,
+      "ducklake": 32.2
+    },
+    "workload_b_median_ms": {
+      "csv": 267.6,
+      "parquet": 36.9,
+      "ducklake": 18.5
+    }
+  },
+  "note": "单机预热条件下的比较；CSV 为四列投影，文件大小不可与完整 Parquet 直接比较。"
+}
