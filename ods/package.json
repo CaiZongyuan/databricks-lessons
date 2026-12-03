@@ -1,0 +1,23 @@
+{
+  "name": "open-data-studio-v01",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "start": "node --experimental-strip-types src/server.ts",
+    "cli": "node --experimental-strip-types src/cli.ts",
+    "test": "node --experimental-strip-types --test tests/unit.test.ts",
+    "test:integration": "node --experimental-strip-types --test tests/integration.test.ts",
+    "test:nyc": "node --experimental-strip-types --test tests/nyc.test.ts",
+    "bench": "node --experimental-strip-types scripts/benchmark.ts"
+  },
+  "dependencies": {
+    "@duckdb/node-api": "2.0.1-r.1",
+    "@hono/node-server": "^1.19.0",
+    "hono": "^4.10.0"
+  },
+  "packageManager": "pnpm@11.22.0"
+}

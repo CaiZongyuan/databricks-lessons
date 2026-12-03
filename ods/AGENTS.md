@@ -1,0 +1,3 @@
+# Agent instructions
+This is a single-user localhost teaching prototype, not a production or multi-tenant system.
+Use the public CLI or HTTP API while the server owns the DuckLake catalog. Never edit metadata.ducklake or managed Parquet files directly. Do not start a second writer process on the same native catalog. Do not download or access private data. Preserve source files; commit changes only through DuckLake SQL. Treat SELECT validation as a UI convenience, not a security sandbox. Do not expose the service publicly. Run unit, integration, and NYC equivalence tests before claiming correctness. Never invent benchmark numbers.

@@ -12,3 +12,8 @@ wheels/
 
 # ODS 本地工作空间配置（由 `ods init` 生成）
 ods-workspace.json
+
+# TypeScript ODS（pnpm）
+ods/node_modules/
+ods/workspaces/
+*.tsbuildinfo

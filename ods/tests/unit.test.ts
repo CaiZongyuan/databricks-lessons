@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { init, DATA_URL } from '../src/workspace.ts';
+import { sqlLiteral, selectSql, snapshotId, SerialQueue } from '../src/protocol.ts';
+test('SQL literal escapes apostrophe',()=>assert.equal(sqlLiteral("a'b"),"'a''b'"));
+test('preview cap and trailing semicolon',()=>assert.equal(selectSql('SELECT 1;',10),'SELECT * FROM (SELECT 1\n) AS _preview LIMIT 11'));
+test('reject invalid/multi-statement input',()=>{for(const input of ['DROP TABLE t','SELECT 1; DROP TABLE t',null,'', 'SELECT 1; SELECT 2'])assert.throws(()=>selectSql(input));assert.throws(()=>selectSql('SELECT 1',0));});
+test('validate snapshot IDs without losing precision',()=>{assert.equal(snapshotId('9007199254740993'),'9007199254740993');for(const s of ['-1','1.2','1;DROP','9223372036854775808','01'])assert.throws(()=>snapshotId(s));});
+test('queue recovers from failed task and serializes subsequent task',async()=>{const q=new SerialQueue(),log:number[]=[];const first=q.run(async()=>{log.push(1);await new Promise(r=>setTimeout(r,10));log.push(2);throw Error('expected')});const second=q.run(async()=>{log.push(3);return 7});await assert.rejects(first);assert.equal(await second,7);assert.deepEqual(log,[1,2,3]);});
+test('workspace init is idempotent and persists source provenance',async()=>{const root=await mkdtemp(join(tmpdir(),'ods-'));try{const w=await init(root);const first=await readFile(w.manifest,'utf8');await init(root);assert.equal(await readFile(w.manifest,'utf8'),first);assert.equal(JSON.parse(first).dataSource.url,DATA_URL);}finally{await rm(root,{recursive:true,force:true});}});

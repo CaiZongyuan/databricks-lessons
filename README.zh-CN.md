@@ -81,13 +81,19 @@ Notebook：[`notebook/lesson1.ipynb`](notebook/lesson1.ipynb) —— 从原始 P
 databricks-lessons/
 ├── notebook/
 │   └── lesson1.ipynb        # 第一课 · Lakehouse 基础架构（中文注释）
-├── src/ods/                 # Open Data Studio v0.1 —— 本地 Lakehouse 工作空间
+├── ods/                     # ⭐ Open Data Studio v0.1 —— 课程原版 TypeScript 工程（pnpm 管理）
+│   ├── src/                 #   lake.ts / server.ts / cli.ts / protocol.ts / workspace.ts
+│   ├── tests/               #   unit（6 项）· integration · NYC 原始文件与湖一致性
+│   ├── web/index.html       #   本地工作台 UI
+│   ├── scripts/benchmark.ts #   CSV / Parquet / DuckLake 基准测试
+│   └── AGENTS.md            #   给 Coding Agent 的操作守则
+├── src/ods/                 # ODS v0.1 的 Python 移植（第一课交付）
 │   ├── engine.py            #   DuckDB + DuckLake 引擎适配层
 │   ├── service.py           #   统一应用服务（只读防护、串行队列）
 │   ├── api.py               #   FastAPI HTTP 接口
 │   ├── cli.py               #   `uv run ods ...`
 │   └── bench.py             #   CSV / Parquet / DuckLake 基准测试
-├── tests/                   # 正确性测试（课程验收清单，pytest）
+├── tests/                   # Python 正确性测试（课程验收清单，pytest）
 ├── docs/lesson-01.md        # 第一课学习笔记（中文）
 ├── benchmark-results.json   # 真实基准测试结果
 ├── .data/                   # 数据集与本地湖文件（已 gitignore，运行时自动创建）
@@ -101,7 +107,7 @@ databricks-lessons/
 │   ├── lesson2.ipynb ... lesson6.ipynb
 ├── docs/
 │   └── lesson-02.md ... lesson-06.md
-└── src/ods/                 # 随课程演进：目录 → 流水线 → 分析 → 机器学习 → Agent
+└── ods/                     # 随课程演进：v0.2 目录与接入 → … → v1.0 Agent 原生平台
 ```
 
 ## 🚀 快速开始
@@ -131,6 +137,31 @@ uv run ods bench                                    # CSV / Parquet / DuckLake �
 - 第一个单元格会**自动下载**数据集（约 50 MB）到 `.data/`，已存在则自动跳过。
 - 部分网络无法直连 TLC 的 CDN：可配置代理，或从[官方数据页](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)手动下载后放入 `.data/`。
 - 完整跑完整个 Notebook 在普通笔记本上大约一分钟。
+
+### 🏢 Open Data Studio v0.1（TypeScript · pnpm）
+
+`ods/` 是课程第一课的 TypeScript 原版工程（Apache-2.0；为 pnpm 做了适配：锁定 `@duckdb/node-api@2.0.1-r.1` + 添加 `packageManager` 字段）。需要 Node ≥ 22.16 和 [pnpm](https://pnpm.io/)：
+
+```bash
+cd ods
+pnpm install
+pnpm test                      # 6 项单元测试：SQL 转义、预览上限、快照 ID 精度、串行队列、幂等初始化
+pnpm start                     # 工作台 + API：http://127.0.0.1:4310
+```
+
+另开一个终端（服务需在运行；注意 pnpm 传参不需要 `--`）：
+
+```bash
+pnpm run cli init              # 工作空间在 ods/workspaces/nyc-taxi
+pnpm run cli download          # 下载数据集（或直接把已有 parquet 拷进 workspaces/nyc-taxi/data/raw/）
+pnpm run cli import            # 导入 lake.main.trips（2,964,624 行）
+pnpm run cli query "SELECT COUNT(*) FROM lake.main.trips"
+pnpm run cli snapshots         # 还有：history / demo
+```
+
+其它验证：`pnpm run test:integration`（数据库往返）、`pnpm run test:nyc`（原始文件 vs 湖结果一致性，已实测 2,964,624 行）——先停服务再跑，DuckLake 目录是单所有者进程。非默认工作空间用 `ODS_WORKSPACE`；`pnpm run bench` 会在 `ods/` 下生成 `benchmark-results.json`。
+
+> 仅限本地可信环境使用：SQL 防护只是交互层保护，不构成安全边界。
 
 ## 📚 参考资料
 

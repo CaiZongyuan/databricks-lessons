@@ -81,13 +81,19 @@ Each lesson pairs a Databricks capability with the open-source pieces used to re
 databricks-lessons/
 ├── notebook/
 │   └── lesson1.ipynb        # Lesson 01 · Lakehouse foundations (Chinese annotated)
-├── src/ods/                 # Open Data Studio v0.1 — local lakehouse workspace
+├── ods/                     # ⭐ Open Data Studio v0.1 — course's TypeScript original (pnpm)
+│   ├── src/                 #   lake.ts / server.ts / cli.ts / protocol.ts / workspace.ts
+│   ├── tests/               #   unit (6) · integration · NYC raw-vs-lake equivalence
+│   ├── web/index.html       #   local workbench UI
+│   ├── scripts/benchmark.ts #   CSV / Parquet / DuckLake benchmark
+│   └── AGENTS.md            #   operating rules for coding agents
+├── src/ods/                 # Python port of ODS v0.1 (Lesson 01 deliverable)
 │   ├── engine.py            #   DuckDB + DuckLake engine adapter
 │   ├── service.py           #   unified application service (read-only guard, serial queue)
 │   ├── api.py               #   FastAPI HTTP interface
 │   ├── cli.py               #   `uv run ods ...`
 │   └── bench.py             #   CSV / Parquet / DuckLake benchmark
-├── tests/                   # correctness tests (course checklist, pytest)
+├── tests/                   # Python correctness tests (course checklist, pytest)
 ├── docs/lesson-01.md        # lesson 01 study notes (Chinese)
 ├── benchmark-results.json   # real benchmark output
 ├── .data/                   # datasets & local lake files (gitignored, auto-created)
@@ -101,7 +107,7 @@ Planned as lessons grow:
 │   ├── lesson2.ipynb ... lesson6.ipynb
 ├── docs/
 │   └── lesson-02.md ... lesson-06.md
-└── src/ods/                 # grows each lesson: catalog → pipelines → analytics → ML → agents
+└── ods/                     # grows each lesson: v0.2 catalog/ingestion → ... → v1.0 agent-native
 ```
 
 ## 🚀 Quickstart
@@ -131,6 +137,31 @@ uv run ods bench                                    # CSV / Parquet / DuckLake b
 - The first cell **auto-downloads** the dataset (~50 MB) into `.data/` and skips it on later runs.
 - Some networks can't reach the TLC CDN directly — configure a proxy or download the file manually from the [official data page](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page) into `.data/`.
 - Running the notebook end-to-end takes roughly a minute on a laptop.
+
+### 🏢 Open Data Studio v0.1（TypeScript · pnpm）
+
+`ods/` is the course's Lesson-1 TypeScript original (Apache-2.0; adapted for pnpm: pinned `@duckdb/node-api@2.0.1-r.1` + `packageManager` field). Requires Node ≥ 22.16 and [pnpm](https://pnpm.io/):
+
+```bash
+cd ods
+pnpm install
+pnpm test                      # 6 unit tests: SQL escaping, preview cap, snapshot-ID precision, serial queue, idempotent init
+pnpm start                     # workbench + API on http://127.0.0.1:4310
+```
+
+In another terminal (server must be running; note pnpm needs no `--` before args):
+
+```bash
+pnpm run cli init              # workspace at ods/workspaces/nyc-taxi
+pnpm run cli download          # fetch dataset (or copy it into workspaces/nyc-taxi/data/raw/)
+pnpm run cli import            # load lake.main.trips (2,964,624 rows)
+pnpm run cli query "SELECT COUNT(*) FROM lake.main.trips"
+pnpm run cli snapshots         # also: history / demo
+```
+
+Other checks: `pnpm run test:integration` (DB round-trip) and `pnpm run test:nyc` (raw-file vs lake equivalence, verified 2,964,624 rows) — stop the server first, the DuckLake catalog is single-owner. Set `ODS_WORKSPACE` for non-default workspace paths; `pnpm run bench` produces `benchmark-results.json` in `ods/`.
+
+> Local trusted use only — the SQL guard is interaction-level protection, not a security boundary.
 
 ## 📚 References
 

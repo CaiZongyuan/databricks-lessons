@@ -1,0 +1,7 @@
+node_modules/
+workspaces/
+*.duckdb
+*.ducklake
+*.parquet
+*.tmp
+benchmark-results.json
