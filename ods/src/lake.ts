@@ -44,7 +44,7 @@ export class Lakehouse {
   }
   async importTaxi() {
     return this.queue.run(async()=>{
-      if (!(await exists(this.workspace.raw))) throw new Error('Download the official NYC file first (npm run cli -- download <workspace>), then restart server if needed');
+      if (!(await exists(this.workspace.raw))) throw new Error('Download the official NYC file first (pnpm run cli download <workspace>), then restart server if needed');
       await this.conn.run(`CREATE TEMP VIEW IF NOT EXISTS raw_trips AS SELECT * FROM read_parquet(${q(this.workspace.raw)})`);
       const existing=await this.read("SELECT count(*) FROM information_schema.tables WHERE table_catalog='lake' AND table_schema='main' AND table_name='trips'");
       const already=Number(existing.rows[0][0])>0;
