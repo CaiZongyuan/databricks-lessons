@@ -20,7 +20,7 @@ try{
   await con.run('INSTALL ducklake');await con.run('LOAD ducklake');
   const csv=join(dir,'trips.csv');
   const parquet=`read_parquet(${q(w.raw)})`;
-  const types="{'tpep_pickup_datetime':'TIMESTAMP','PULocationID':'BIGINT','total_amount':'DECIMAL(18,2)','trip_distance':'DOUBLE'}";
+  const types="{'tpep_pickup_datetime':'TIMESTAMP','PULocationID':'INTEGER','total_amount':'DECIMAL(18,2)','trip_distance':'DOUBLE'}";
   // All backends use the same four logical columns; CSV generated from the genuine source.
   const projection='tpep_pickup_datetime, PULocationID, CAST(total_amount AS DECIMAL(18,2)) AS total_amount, trip_distance';
   await con.run(`COPY (SELECT ${projection} FROM ${parquet}) TO ${q(csv)} (FORMAT CSV, HEADER true)`);

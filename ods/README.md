@@ -59,6 +59,7 @@ Unlike the original delivery, this copy has been fully executed on Windows 11 (N
 - `pnpm run test:integration`: passed (real DuckLake transaction round-trip).
 - `pnpm run test:nyc`: passed — raw Parquet vs `lake.main.trips` equivalence verified on 2,964,624 rows.
 - Server + CLI smoke test: status / import / query / snapshots / demo all verified.
+- `pnpm run bench`: passed end-to-end (consistency-checked before timing). Median on this machine (Windows 11, DuckDB 2.0.1, threads=4): aggregate CSV 117.2 ms / Parquet 21.0 ms / **DuckLake 15.1 ms**; selective CSV 177.6 ms / Parquet 33.4 ms / **DuckLake 16.3 ms**. This run also caught and fixed a real bug: the CSV read declared `PULocationID` as `BIGINT` while Parquet stores `INT32`, and the node driver returns the two as different JSON types, so the consistency assertion failed until the column was declared `INTEGER`.
 
 `docs/verification.md` is kept unchanged as the original author's environment record.
 
